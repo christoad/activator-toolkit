@@ -3,14 +3,14 @@
  * Plugin Name: Activator Toolkit for SOTA & POTA
  * Plugin URI: https://www.ki6cr.com/sota-magic-plugin-for-wordpress/
  * Description: Display your SOTA and POTA activations: GPX track maps with elevation chart, hiking statistics, contact tables, and an interactive contact map. Accepts SOTA CSV, ADIF, and ADI log files. No other plugins required.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: KI6CR
  * Author URI: https://ki6cr.com
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: activator-toolkit-for-sota
  * Requires at least: 6.0
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Requires PHP: 7.4
  */
 
@@ -1112,6 +1112,7 @@ add_action('init', function() {
     register_block_type('ki6cr/sota-data', [
         'editor_script'   => 'sota-editor-js',
         'style'           => 'activator-toolkit',
+        'api_version'     => 3,
         'render_callback' => 'sota_magic_render_sota_data',
         'supports'        => [ 'align' => [ 'wide', 'full' ] ],
     ]);
@@ -1563,6 +1564,7 @@ add_action('enqueue_block_editor_assets', function() {
     ]);
     wp_add_inline_script('sota-editor-js', "
         wp.blocks.registerBlockType('ki6cr/sota-data', {
+            apiVersion: 3,
             title: 'Activator Toolkit (SOTA / POTA)',
             icon: 'location-alt',
             category: 'text',
@@ -1616,7 +1618,14 @@ add_action('enqueue_block_editor_assets', function() {
                     }
                 }, []);
                 var InspectorControls = (wp.blockEditor || wp.editor).InspectorControls;
-                var programToggle = wp.element.createElement(wp.components.ButtonGroup, null,
+                var blockProps = wp.blockEditor.useBlockProps({
+                    style:{padding:'25px', background:'\\x23f5f5f5', border:'2px dashed \\x230073aa', borderRadius:'8px', textAlign:'center'}
+                });
+                // Inline SVG, not the 'trash' dashicon: the iframed editor canvas does not load the Dashicons font, so the icon was invisible
+                var trashIcon = wp.element.createElement('svg', {xmlns:'http://www.w3.org/2000/svg', viewBox:'0 0 24 24', width:20, height:20, 'aria-hidden':'true', focusable:'false'},
+                    wp.element.createElement('path', {fill:'currentColor', d:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'})
+                );
+                var programToggle = wp.element.createElement('div', {style:{display:'inline-flex', gap:'4px', flexWrap:'wrap', justifyContent:'center'}},
                     wp.element.createElement(wp.components.Button, {variant: isPota ? 'secondary' : 'primary', onClick: function() { setProgram('sota'); }}, 'SOTA (Summits)'),
                     wp.element.createElement(wp.components.Button, {variant: isPota ? 'primary' : 'secondary', onClick: function() { setProgram('pota'); }}, 'POTA (Parks)')
                 );
@@ -1638,9 +1647,7 @@ add_action('enqueue_block_editor_assets', function() {
                             })
                         )
                     ),
-                    wp.element.createElement('div', {
-                        style:{padding:'25px', background:'\\x23f5f5f5', border:'2px dashed \\x230073aa', borderRadius:'8px', textAlign:'center'}
-                    },
+                    wp.element.createElement('div', blockProps,
                     wp.element.createElement('h3', {style:{margin:'0 0 10px 0', color:'\\x230073aa'}}, 'Activator Toolkit'),
                     wp.element.createElement('div', {style:{marginBottom:'12px'}}, programToggle),
                     wp.element.createElement('p', {style:{color:'\\x23d32f2f', fontWeight:'bold', margin:'0 0 10px 0'}}, 'Map and table visible in Preview only'),
@@ -1663,11 +1670,11 @@ add_action('enqueue_block_editor_assets', function() {
                                 }
                             }),
                             props.attributes.gpxUrl && wp.element.createElement(wp.components.Button, {
-                                icon: 'trash',
+                                icon: trashIcon,
                                 label: 'Remove GPX file',
-                                isSmall: true,
+                                size: 'small',
                                 onClick: function() { props.setAttributes({gpxUrl: ''}); },
-                                style:{flexShrink:'0', color:'\\x23999999'}
+                                style:{flexShrink:'0', color:'\\x23757575'}
                             })
                         ),
                         wp.element.createElement('div', {style:{background:'\\x23ffffff', border:'1px solid \\x23dddddd', borderRadius:'6px', padding:'12px 14px', display:'flex', alignItems:'center', gap:'12px'}},
@@ -1721,11 +1728,11 @@ add_action('enqueue_block_editor_assets', function() {
                                 }
                             }),
                             props.attributes.csvUrl && wp.element.createElement(wp.components.Button, {
-                                icon: 'trash',
+                                icon: trashIcon,
                                 label: 'Remove log file',
-                                isSmall: true,
+                                size: 'small',
                                 onClick: function() { props.setAttributes({csvUrl: '', logFormat: isPota ? 'adif' : 'csv'}); },
-                                style:{flexShrink:'0', color:'\\x23999999'}
+                                style:{flexShrink:'0', color:'\\x23757575'}
                             })
                         )
                     ),

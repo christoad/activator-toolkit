@@ -2,8 +2,8 @@
 Contributors: creddick
 Tags: sota, pota, amateur radio, ham radio, gpx
 Requires at least: 6.0
-Tested up to: 7.1
-Stable tag: 1.2.0
+Tested up to: 7.2
+Stable tag: 1.2.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -203,6 +203,12 @@ Yes. Settings → Activator Toolkit lets you set background and text colors, S2S
 
 == Changelog ==
 
+= 1.2.1 =
+* Fix: The trash buttons for removing an uploaded GPX track or log file are visible again in the block editor
+* Improve: Tested up to WordPress 7.2
+* Improve: The block now uses the current block API (version 3), ready for the fully iframed editor
+* Improve: Replaced the deprecated button group in the SOTA / POTA toggle and removed an unused legacy script
+
 = 1.2.0 =
 * New: Parks on the Air (POTA) support. Each block has a SOTA / POTA toggle; POTA mode takes your ADIF log and shows your park, a contact map with your park pinned, and a contacts table
 * New: Park lookups from the POTA park database, with names and official locations; activations from several parks at once are supported
@@ -374,6 +380,9 @@ Yes. Settings → Activator Toolkit lets you set background and text colors, S2S
 * Long comments wrap within column
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+WordPress 7.2 ready. Fixes the trash buttons for removing an uploaded GPX or log file, which were invisible in the editor.
 
 = 1.2.0 =
 Adds Parks on the Air (POTA) support with a SOTA / POTA toggle on each block. Your existing SOTA posts are not changed.
