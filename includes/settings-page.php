@@ -107,7 +107,7 @@ function sota_magic_settings_page() {
                     <div style="<?php echo esc_attr($sota_gen_card); ?>">
                         <span style="<?php echo esc_attr($sota_gen_num); ?>">2</span>
                         <h3 style="<?php echo esc_attr($sota_gen_title); ?>">Pick a mode and upload</h3>
-                        <p style="<?php echo esc_attr($sota_gen_text); ?>">Choose SOTA or POTA on the block, then upload your files.</p>
+                        <p style="<?php echo esc_attr($sota_gen_text); ?>">Choose SOTA, POTA, or Both on the block, then upload your files.</p>
                     </div>
                     <div style="<?php echo esc_attr($sota_gen_card); ?>">
                         <span style="<?php echo esc_attr($sota_gen_num); ?>">3</span>
@@ -116,7 +116,7 @@ function sota_magic_settings_page() {
                     </div>
                 </div>
 
-                <h2>Two Modes</h2>
+                <h2>Three Modes</h2>
                 <div style="<?php echo esc_attr($sota_gen_grid); ?>">
                     <div style="<?php echo esc_attr($sota_gen_card . 'border-top:4px solid #fb0032;'); ?>">
                         <h3 style="<?php echo esc_attr($sota_gen_title); ?>">Summits on the Air (SOTA)</h3>
@@ -128,12 +128,18 @@ function sota_magic_settings_page() {
                         <p style="<?php echo esc_attr($sota_gen_text); ?>"><strong>Upload:</strong> ADIF log</p>
                         <p style="<?php echo esc_attr($sota_gen_text . 'margin-top:6px;'); ?>"><strong>Shows:</strong> park, contact map and table</p>
                     </div>
+                    <div style="<?php echo esc_attr($sota_gen_card . 'border-top:4px solid #2271b1;'); ?>">
+                        <h3 style="<?php echo esc_attr($sota_gen_title); ?>">Both</h3>
+                        <p style="<?php echo esc_attr($sota_gen_text); ?>"><strong>Upload:</strong> GPX track and an ADIF log</p>
+                        <p style="<?php echo esc_attr($sota_gen_text . 'margin-top:6px;'); ?>"><strong>Shows:</strong> everything in SOTA mode, plus your park and P2P contacts</p>
+                    </div>
                 </div>
 
                 <table class="form-table">
                     <tr><th>New blocks start in</th><td>
                         <label style="margin-right:20px;"><input type="radio" name="sota_default_program" value="sota" <?php checked('sota', $default_program); ?> /> SOTA</label>
-                        <label><input type="radio" name="sota_default_program" value="pota" <?php checked('pota', $default_program); ?> /> POTA</label>
+                        <label style="margin-right:20px;"><input type="radio" name="sota_default_program" value="pota" <?php checked('pota', $default_program); ?> /> POTA</label>
+                        <label><input type="radio" name="sota_default_program" value="both" <?php checked('both', $default_program); ?> /> Both</label>
                         <p class="description">Each block can still be switched on its own.</p>
                     </td></tr>
                 </table>

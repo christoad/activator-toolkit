@@ -27,6 +27,27 @@ function sota_magic_park_refs( $value ) {
 }
 
 /**
+ * Every park being activated: the block's park field plus everything named in the log.
+ */
+function sota_magic_my_parks( array $contacts, $park_override ) {
+    return sota_magic_park_refs( $park_override . ',' . implode( ',', array_column( $contacts, 'my_park' ) ) );
+}
+
+/**
+ * Print the "My Park: US-1234 Park Name" line. Prints nothing without parks.
+ */
+function sota_magic_echo_my_parks( array $my_parks ) {
+    if ( ! $my_parks ) return;
+    $labels = [];
+    foreach ( $my_parks as $ref ) {
+        $info     = sota_magic_get_park_info( $ref );
+        $labels[] = '<strong>' . esc_html( $ref ) . '</strong>' . ( $info ? ' ' . esc_html( $info['name'] ) : '' );
+    }
+    echo '<p class="pota-my-parks" style="margin:0 0 8px 0;font-size:0.9em;">' . esc_html( count( $my_parks ) > 1 ? 'My Parks: ' : 'My Park: ' )
+        . wp_kses( implode( ', ', $labels ), [ 'strong' => [] ] ) . '</p>';
+}
+
+/**
  * Look up a park's official point coordinates and name. Cached for 90 days.
  *
  * @return array|null [ 'ref', 'name', 'lat', 'lon', 'location' ] or null on failure.
@@ -121,12 +142,7 @@ function sota_magic_render_pota_data( $atts ) {
     }
 
     // Parks being activated: everything named in the log plus the editor field.
-    $my_parks = sota_magic_park_refs( $park_override );
-    foreach ( $contacts as $c ) {
-        foreach ( sota_magic_park_refs( $c['my_park'] ?? '' ) as $ref ) {
-            if ( ! in_array( $ref, $my_parks, true ) ) $my_parks[] = $ref;
-        }
-    }
+    $my_parks = sota_magic_my_parks( $contacts, $park_override );
 
     $map_iframe_url = '';
     if ( $show_map ) {
@@ -140,19 +156,7 @@ function sota_magic_render_pota_data( $atts ) {
     ob_start();
     ?>
     <div class="sota-main-container<?php echo esc_attr( $width_class ); ?>"<?php if ( $width_style ) echo ' style="' . esc_attr( $width_style ) . '"'; ?>>
-        <?php if ( $my_parks ) : ?>
-            <p class="pota-my-parks" style="margin:0 0 8px 0;font-size:0.9em;">
-                <?php echo esc_html( count( $my_parks ) > 1 ? 'My Parks:' : 'My Park:' ); ?>
-                <?php
-                $labels = [];
-                foreach ( $my_parks as $ref ) {
-                    $info     = sota_magic_get_park_info( $ref );
-                    $labels[] = '<strong>' . esc_html( $ref ) . '</strong>' . ( $info ? ' ' . esc_html( $info['name'] ) : '' );
-                }
-                echo wp_kses( implode( ', ', $labels ), [ 'strong' => [] ] );
-                ?>
-            </p>
-        <?php endif; ?>
+        <?php sota_magic_echo_my_parks( $my_parks ); ?>
 
         <?php if ( $map_iframe_url ) : ?>
             <h3><?php sota_magic_echo_svg( 'map', 22 ); ?> <?php echo esc_html( get_option( 'sota_headline_map' ) ); ?></h3>

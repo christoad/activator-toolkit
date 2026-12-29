@@ -110,7 +110,7 @@ function sota_magic_sanitize_unit_system( $value ) {
     return in_array( $value, [ 'metric', 'imperial' ], true ) ? $value : 'metric';
 }
 function sota_magic_sanitize_program( $value ) {
-    return $value === 'pota' ? 'pota' : 'sota';
+    return in_array( $value, [ 'pota', 'both' ], true ) ? $value : 'sota';
 }
 function sota_magic_sanitize_map_layer( $value ) {
     return in_array( $value, [ 'topo', 'osm', 'carto' ], true ) ? $value : 'carto';
@@ -1236,7 +1236,7 @@ function sota_magic_contact_map_data_ajax() {
     $log_format = isset( $_GET['format'] )     ? sanitize_key( wp_unslash( $_GET['format'] ) )            : 'csv';
     $summit_ref = isset( $_GET['summit_ref'] ) ? sanitize_text_field( wp_unslash( $_GET['summit_ref'] ) ) : '';
     $park_ref   = isset( $_GET['park_ref'] )   ? sanitize_text_field( wp_unslash( $_GET['park_ref'] ) )   : '';
-    $program    = ( isset( $_GET['program'] ) && 'pota' === $_GET['program'] ) ? 'pota' : 'sota';
+    $program    = isset( $_GET['program'] )    ? sota_magic_sanitize_program( sanitize_key( wp_unslash( $_GET['program'] ) ) ) : 'sota';
     if ( 'pota' === $program ) $log_format = 'adif'; // POTA logs are ADIF only
 
     if ( ! $csv_url ) {
@@ -1274,26 +1274,11 @@ function sota_magic_contact_map_data_ajax() {
         }
     }
 
-    // POTA: the activator's park(s) come from the POTA API (cached 90 days). First park is the origin.
-    $summit         = null;
-    $extra_origins  = [];
-    if ( 'pota' === $program ) {
-        $my_parks = sota_magic_park_refs( $park_ref );
-        foreach ( $contacts as $c ) {
-            foreach ( sota_magic_park_refs( $c['my_park'] ?? '' ) as $ref ) {
-                if ( ! in_array( $ref, $my_parks, true ) ) $my_parks[] = $ref;
-            }
-        }
-        foreach ( $my_parks as $ref ) {
-            $info = sota_magic_get_park_info( $ref );
-            if ( ! $info ) continue;
-            $origin = [ 'lat' => $info['lat'], 'lon' => $info['lon'], 'name' => $info['name'], 'ref' => $ref, 'kind' => 'park' ];
-            if ( ! $summit ) $summit = $origin; else $extra_origins[] = $origin;
-        }
-    }
+    $summit        = null;
+    $extra_origins = [];
 
     // Get summit location from SOTA API (cached 90 days)
-    if ( 'sota' === $program && ! empty( $contacts[0]['my_summit'] ) ) {
+    if ( 'pota' !== $program && ! empty( $contacts[0]['my_summit'] ) ) {
         $summit_ref_val = $contacts[0]['my_summit'];
         $summit_key     = 'summit_' . sanitize_key( $summit_ref_val );
         $summit_row     = sota_magic_location_read( $summit_key );
@@ -1311,6 +1296,16 @@ function sota_magic_contact_map_data_ajax() {
                     sota_magic_location_write( $summit_key, $summit['lat'], $summit['lon'], $summit_name, 'sota', 90 * DAY_IN_SECONDS );
                 }
             }
+        }
+    }
+
+    // The activator's park(s) come from the POTA API (cached 90 days). Lines and distances start at the summit when there is one, otherwise at the first park.
+    if ( 'sota' !== $program ) {
+        foreach ( sota_magic_my_parks( $contacts, $park_ref ) as $ref ) {
+            $info = sota_magic_get_park_info( $ref );
+            if ( ! $info ) continue;
+            $origin = [ 'lat' => $info['lat'], 'lon' => $info['lon'], 'name' => $info['name'], 'ref' => $ref, 'kind' => 'park' ];
+            if ( ! $summit ) $summit = $origin; else $extra_origins[] = $origin;
         }
     }
 
@@ -1337,27 +1332,18 @@ function sota_magic_contact_map_data_ajax() {
 
     foreach ( $contacts as $contact ) {
         $callsign   = $contact['callsign'];
-        $is_s2s     = 'sota' === $program && ! empty( $contact['their_summit'] );
+        $is_s2s     = 'pota' !== $program && ! empty( $contact['their_summit'] );
+        $their_parks = 'sota' !== $program ? sota_magic_park_refs( $contact['their_park'] ?? '' ) : [];
         $band_color = sota_magic_get_band_color( $contact['frequency'] );
-
-        // Priority 1 (POTA): P2P, use the other station's park coordinates
-        if ( 'pota' === $program ) {
-            $their_parks = sota_magic_park_refs( $contact['their_park'] ?? '' );
-            $their_info  = $their_parks ? sota_magic_get_park_info( $their_parks[0] ) : null;
-            if ( $their_info ) {
-                $contact_locations[] = [ 'callsign' => $callsign, 'lat' => $their_info['lat'], 'lon' => $their_info['lon'], 'summit' => '', 'park' => $their_info['ref'], 'mode' => $contact['mode'], 'frequency' => $contact['frequency'], 'is_s2s' => false, 'is_p2p' => true, 'color' => $band_color, 'location_source' => 'pota', 'cached' => ! empty( $their_info['cached'] ) ];
-                continue;
-            }
-            // Park lookup failed: fall through to grid / callsign lookups below
-        }
 
         // Priority 1: S2S, from SOTA API summit coordinates
         if ( $is_s2s ) {
             $their_ref = $contact['their_summit'];
             $s2s_key   = 'summit_' . sanitize_key( $their_ref );
             $s2s_row   = sota_magic_location_read( $s2s_key );
+            $s2s_fail  = '';
             if ( $s2s_row ) {
-                $contact_locations[] = [ 'callsign' => $callsign, 'lat' => floatval( $s2s_row->lat ), 'lon' => floatval( $s2s_row->lon ), 'summit' => $their_ref, 'mode' => $contact['mode'], 'frequency' => $contact['frequency'], 'is_s2s' => true, 'color' => $band_color, 'location_source' => 'sota', 'cached' => true ];
+                $contact_locations[] = [ 'callsign' => $callsign, 'lat' => floatval( $s2s_row->lat ), 'lon' => floatval( $s2s_row->lon ), 'summit' => $their_ref, 'mode' => $contact['mode'], 'frequency' => $contact['frequency'], 'is_s2s' => true, 'is_p2p' => (bool) $their_parks, 'park' => $their_parks[0] ?? null, 'color' => $band_color, 'location_source' => 'sota', 'cached' => true ];
             } else {
                 $their_wp   = wp_remote_get( 'https://api2.sota.org.uk/api/summits/' . $their_ref, [ 'timeout' => 15, 'user-agent' => 'SOTA-Magic-Plugin/1.0' ] );
                 $their_body = ! is_wp_error( $their_wp ) ? wp_remote_retrieve_body( $their_wp ) : false;
@@ -1366,11 +1352,26 @@ function sota_magic_contact_map_data_ajax() {
                     if ( $their_data && isset( $their_data['latitude'], $their_data['longitude'] ) ) {
                         $s2s_lat = floatval( $their_data['latitude'] ); $s2s_lon = floatval( $their_data['longitude'] );
                         sota_magic_location_write( $s2s_key, $s2s_lat, $s2s_lon, $their_ref, 'sota', 90 * DAY_IN_SECONDS );
-                        $contact_locations[] = [ 'callsign' => $callsign, 'lat' => $s2s_lat, 'lon' => $s2s_lon, 'summit' => $their_ref, 'mode' => $contact['mode'], 'frequency' => $contact['frequency'], 'is_s2s' => true, 'color' => $band_color, 'location_source' => 'sota', 'cached' => false ];
-                    } else { $unresolved[] = [ 'callsign' => $callsign, 'reason' => 'SOTA API returned no coordinates for ' . $their_ref ]; }
-                } else { $unresolved[] = [ 'callsign' => $callsign, 'reason' => 'SOTA API unreachable for ' . $their_ref ]; }
+                        $contact_locations[] = [ 'callsign' => $callsign, 'lat' => $s2s_lat, 'lon' => $s2s_lon, 'summit' => $their_ref, 'mode' => $contact['mode'], 'frequency' => $contact['frequency'], 'is_s2s' => true, 'is_p2p' => (bool) $their_parks, 'park' => $their_parks[0] ?? null, 'color' => $band_color, 'location_source' => 'sota', 'cached' => false ];
+                    } else { $s2s_fail = 'SOTA API returned no coordinates for ' . $their_ref; }
+                } else { $s2s_fail = 'SOTA API unreachable for ' . $their_ref; }
             }
-            continue;
+            if ( ! $s2s_fail ) continue;
+            if ( ! $their_parks ) {
+                $unresolved[] = [ 'callsign' => $callsign, 'reason' => $s2s_fail ];
+                continue;
+            }
+            // Summit lookup failed but they were also in a park: use the park below
+        }
+
+        // Priority 1 (POTA and Both): P2P, use the other station's park coordinates
+        if ( $their_parks ) {
+            $their_info  = sota_magic_get_park_info( $their_parks[0] );
+            if ( $their_info ) {
+                $contact_locations[] = [ 'callsign' => $callsign, 'lat' => $their_info['lat'], 'lon' => $their_info['lon'], 'summit' => $is_s2s ? $contact['their_summit'] : '', 'park' => $their_info['ref'], 'mode' => $contact['mode'], 'frequency' => $contact['frequency'], 'is_s2s' => $is_s2s, 'is_p2p' => true, 'color' => $band_color, 'location_source' => 'pota', 'cached' => ! empty( $their_info['cached'] ) ];
+                continue;
+            }
+            // Park lookup failed: fall through to grid / callsign lookups below
         }
 
         // Priority 2: grid square, from the ADIF gridsquare field, then comments
@@ -1607,11 +1608,44 @@ add_action('enqueue_block_editor_assets', function() {
                 var parkRefInput = _pri[0];
                 var setParkRefInput = _pri[1];
                 var attrs = props.attributes;
-                var siteDefault = (sotaMagicAdmin.defaultProgram === 'pota') ? 'pota' : 'sota';
+                var siteDefault = sotaMagicAdmin.defaultProgram || 'sota';
                 var legacySota = !!(attrs.gpxUrl || attrs.mySummitRef || (attrs.csvUrl && attrs.logFormat === 'csv'));
                 var program = attrs.activationProgram || 'sota';
                 var isPota = (program === 'pota');
-                function setProgram(p) { props.setAttributes({activationProgram: p}); }
+                var isBoth = (program === 'both');
+                // Read the summit and/or park reference out of the log; ask for whichever one is missing
+                function detectRefs(url, isAdif, wantSummit, wantPark) {
+                    if (!wantSummit && !wantPark) return;
+                    fetch(url).then(function(r){ return r.text(); }).then(function(content){
+                        if (wantPark) {
+                            var re = /<(my_sig_info|my_pota_ref):(\\d+)[^>]*>/ig, mm, seen = {}, list = [];
+                            while ((mm = re.exec(content)) !== null) {
+                                var v = content.substr(mm.index + mm[0].length, parseInt(mm[2], 10)).trim().toUpperCase();
+                                v.split(/[\\s,;]+/).forEach(function(x){ if (/^[A-Z0-9]{1,4}-\\d{3,6}\x24/.test(x) && !seen[x]) { seen[x] = 1; list.push(x); } });
+                            }
+                            if (list.length) { props.setAttributes({myParkRef: list.join(',')}); } else { setParkRefInput(''); setShowParkRefModal(true); }
+                        }
+                        if (wantSummit) {
+                            var ref = '';
+                            if (isAdif) {
+                                var m = content.match(/<my_sota_ref:\\d+[^>]*>([^\\r\\n<]+)/i);
+                                ref = m ? m[1].trim() : '';
+                            } else {
+                                var lines = content.split('\\n');
+                                for (var i = 0; i < lines.length; i++) {
+                                    var p = lines[i].split(',');
+                                    if (p[0] && p[0].trim() === 'V2' && p[2] && p[2].trim()) { ref = p[2].trim(); break; }
+                                }
+                            }
+                            if (ref) { props.setAttributes({mySummitRef: ref}); } else { setSummitRefInput(''); setShowSummitRefModal(true); }
+                        }
+                    }).catch(function(){});
+                }
+                function setProgram(p) {
+                    props.setAttributes({activationProgram: p});
+                    // Switching an existing block to Both: fill in whichever reference it does not have yet
+                    if (p === 'both' && attrs.csvUrl) detectRefs(attrs.csvUrl, attrs.logFormat === 'adif', !attrs.mySummitRef, !attrs.myParkRef);
+                }
                 wp.element.useEffect(function() {
                     // Brand-new, empty blocks record their starting mode; saved blocks are left alone
                     if (!attrs.activationProgram && !legacySota && !attrs.csvUrl && !attrs.myParkRef) {
@@ -1627,20 +1661,22 @@ add_action('enqueue_block_editor_assets', function() {
                     wp.element.createElement('path', {fill:'currentColor', d:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'})
                 );
                 var programToggle = wp.element.createElement('div', {style:{display:'inline-flex', gap:'4px', flexWrap:'wrap', justifyContent:'center'}},
-                    wp.element.createElement(wp.components.Button, {variant: isPota ? 'secondary' : 'primary', onClick: function() { setProgram('sota'); }}, 'SOTA (Summits)'),
-                    wp.element.createElement(wp.components.Button, {variant: isPota ? 'primary' : 'secondary', onClick: function() { setProgram('pota'); }}, 'POTA (Parks)')
+                    wp.element.createElement(wp.components.Button, {variant: program === 'sota' ? 'primary' : 'secondary', 'aria-pressed': program === 'sota', onClick: function() { setProgram('sota'); }}, 'SOTA (Summits)'),
+                    wp.element.createElement(wp.components.Button, {variant: isPota ? 'primary' : 'secondary', 'aria-pressed': isPota, onClick: function() { setProgram('pota'); }}, 'POTA (Parks)'),
+                    wp.element.createElement(wp.components.Button, {variant: isBoth ? 'primary' : 'secondary', 'aria-pressed': isBoth, onClick: function() { setProgram('both'); }}, 'Both')
                 );
                 return wp.element.createElement(wp.element.Fragment, null,
                     wp.element.createElement(InspectorControls, null,
                         wp.element.createElement(wp.components.PanelBody, {title:'Activation Details', initialOpen:true},
                             wp.element.createElement('p', {style:{margin:'0 0 8px 0', fontWeight:'600'}}, 'Activation Program'),
                             wp.element.createElement('div', {style:{marginBottom:'16px'}}, programToggle),
-                            isPota ? wp.element.createElement(wp.components.TextControl, {
+                            (isPota || isBoth) && wp.element.createElement(wp.components.TextControl, {
                                 label:'Park Reference',
                                 help:'Auto-detected from your log file. Edit if needed (e.g. US-3315). For several parks, separate them with commas.',
                                 value:props.attributes.myParkRef || '',
                                 onChange:function(val){props.setAttributes({myParkRef:val});}
-                            }) : wp.element.createElement(wp.components.TextControl, {
+                            }),
+                            !isPota && wp.element.createElement(wp.components.TextControl, {
                                 label:'Summit Reference',
                                 help:'Auto-detected from your log file. Edit if needed (e.g. W6/SC-219).',
                                 value:props.attributes.mySummitRef || '',
@@ -1681,7 +1717,7 @@ add_action('enqueue_block_editor_assets', function() {
                         wp.element.createElement('div', {style:{background:'\\x23ffffff', border:'1px solid \\x23dddddd', borderRadius:'6px', padding:'12px 14px', display:'flex', alignItems:'center', gap:'12px'}},
                             wp.element.createElement('div', {style:{flex:'1', minWidth:'0'}},
                                 wp.element.createElement('div', {style:{fontWeight:'700', fontSize:'13px', color:'\\x231e1e1e', marginBottom:'3px'}}, isPota ? '📋 POTA Log (.adi or .adif)' : '📋 Contacts Log (.csv or .adif)'),
-                                wp.element.createElement('div', {style:{fontSize:'12px', color:'\\x23666666', lineHeight:'1.5'}}, isPota ? 'Upload the ADIF log from your POTA activation, the same file you submit to pota.app. Your park reference is detected automatically.' : 'Upload your SOTA formatted CSV or ADIF log file. The format is detected automatically.')
+                                wp.element.createElement('div', {style:{fontSize:'12px', color:'\\x23666666', lineHeight:'1.5'}}, isPota ? 'Upload the ADIF log from your POTA activation, the same file you submit to pota.app. Your park reference is detected automatically.' : isBoth ? 'Upload your activation log. An ADIF file works best: it can hold both your summit and your park, and shows S2S and P2P contacts.' : 'Upload your SOTA formatted CSV or ADIF log file. The format is detected automatically.')
                             ),
                             wp.element.createElement(wp.blockEditor.MediaUpload, {
                                 onSelect: function(media) {
@@ -1689,35 +1725,11 @@ add_action('enqueue_block_editor_assets', function() {
                                     var ext = url.split('?')[0].split('.').pop().toLowerCase();
                                     var isAdif = (ext === 'adif' || ext === 'adi');
                                     var fmt = (isAdif || isPota) ? 'adif' : 'csv';
-                                    if (isPota) {
-                                        props.setAttributes({csvUrl: url, logFormat: 'adif', myParkRef: ''});
-                                    } else {
-                                        props.setAttributes({csvUrl: url, logFormat: fmt, mySummitRef: ''});
-                                    }
-                                    fetch(url).then(function(r){ return r.text(); }).then(function(content){
-                                        var ref = '';
-                                        if (isPota) {
-                                            var re = /<(my_sig_info|my_pota_ref):(\\d+)[^>]*>/ig, mm, seen = {}, list = [];
-                                            while ((mm = re.exec(content)) !== null) {
-                                                var v = content.substr(mm.index + mm[0].length, parseInt(mm[2], 10)).trim().toUpperCase();
-                                                v.split(/[\\s,;]+/).forEach(function(x){ if (/^[A-Z0-9]{1,4}-\\d{3,6}\x24/.test(x) && !seen[x]) { seen[x] = 1; list.push(x); } });
-                                            }
-                                            ref = list.join(',');
-                                            if (ref) { props.setAttributes({myParkRef: ref}); } else { setParkRefInput(''); setShowParkRefModal(true); }
-                                            return;
-                                        }
-                                        if (isAdif) {
-                                            var m = content.match(/<my_sota_ref:\\d+[^>]*>([^\\r\\n<]+)/i);
-                                            ref = m ? m[1].trim() : '';
-                                        } else {
-                                            var lines = content.split('\\n');
-                                            for (var i = 0; i < lines.length; i++) {
-                                                var p = lines[i].split(',');
-                                                if (p[0] && p[0].trim() === 'V2' && p[2] && p[2].trim()) { ref = p[2].trim(); break; }
-                                            }
-                                        }
-                                        if (ref) { props.setAttributes({mySummitRef: ref}); } else { setSummitRefInput(''); setShowSummitRefModal(true); }
-                                    }).catch(function(){});
+                                    var next = {csvUrl: url, logFormat: fmt};
+                                    if (!isPota) next.mySummitRef = '';
+                                    if (isPota || isBoth) next.myParkRef = '';
+                                    props.setAttributes(next);
+                                    detectRefs(url, isAdif, !isPota, isPota || isBoth);
                                 },
                                 allowedTypes: ['text/csv', 'text/plain'],
                                 render: function(obj) {
@@ -1782,7 +1794,7 @@ add_action('enqueue_block_editor_assets', function() {
                             )
                         )
                     ),
-                    showParkRefModal && wp.element.createElement(wp.components.Modal, {
+                    showParkRefModal && !showSummitRefModal && wp.element.createElement(wp.components.Modal, {
                         title: 'Park Reference Required',
                         onRequestClose: function() { setShowParkRefModal(false); }
                     },
@@ -2120,11 +2132,14 @@ function sota_parse_time_override($hhmm) {
  * so any block without an explicit activationProgram is SOTA, no matter what the site default is.
  */
 function sota_magic_block_program($atts) {
-    return (($atts['activationProgram'] ?? '') === 'pota') ? 'pota' : 'sota';
+    return sota_magic_sanitize_program($atts['activationProgram'] ?? '');
 }
 
 function sota_magic_render_sota_data($atts) {
-    if (sota_magic_block_program($atts) === 'pota') return sota_magic_render_pota_data($atts);
+    $program = sota_magic_block_program($atts);
+    if ($program === 'pota') return sota_magic_render_pota_data($atts);
+    $is_both       = ($program === 'both'); // SOTA display plus the park and P2P contacts
+    $my_park_ref   = $is_both ? ($atts['myParkRef'] ?? '') : '';
     $gpx_url       = $atts['gpxUrl'] ?? '';
     $csv_url       = $atts['csvUrl'] ?? '';
     $log_format    = $atts['logFormat'] ?? 'csv';
@@ -2213,6 +2228,8 @@ function sota_magic_render_sota_data($atts) {
         $map_iframe_url = admin_url('admin-ajax.php') . '?action=sota_magic_contact_map&csv=' . urlencode($csv_url)
             . '&format=' . urlencode($log_format)
             . ( $my_summit_ref ? '&summit_ref=' . urlencode($my_summit_ref) : '' )
+            . ( $is_both ? '&program=both' : '' )
+            . ( $my_park_ref ? '&park_ref=' . urlencode($my_park_ref) : '' )
             . '&_nonce=' . wp_create_nonce('sota_magic_contact_map') . $sota_magic_debug_param;
     }
 
@@ -2482,7 +2499,7 @@ function sota_magic_render_sota_data($atts) {
                 <?php
                 $table_contacts = [];
                 if ( $log_format === 'adif' ) {
-                    $table_contacts = sota_magic_parse_adif_contacts( $csv_url, $my_summit_ref );
+                    $table_contacts = sota_magic_parse_adif_contacts( $csv_url, $my_summit_ref, $my_park_ref );
                 } else {
                     $csv_table_response = wp_remote_get($csv_url, ['timeout' => 15]);
                     if (!is_wp_error($csv_table_response)) {
@@ -2518,6 +2535,7 @@ function sota_magic_render_sota_data($atts) {
                 if ( $display_summit ) {
                     echo '<p style="margin:0 0 8px 0;font-size:0.9em;color:#666;">My Summit: <strong>' . esc_html($display_summit) . '</strong></p>';
                 }
+                if ( $is_both ) sota_magic_echo_my_parks( sota_magic_my_parks( $table_contacts, $my_park_ref ) );
                 ?>
                 <table class="sota-table" id="sota-contact-table-<?php echo absint($sota_map_counter); ?>">
                     <thead>
@@ -2526,7 +2544,7 @@ function sota_magic_render_sota_data($atts) {
                             <th>Callsign</th>
                             <th>Frequency</th>
                             <th>Mode</th>
-                            <th>Their Summit</th>
+                            <th><?php echo esc_html( $is_both ? 'Their Summit / Park' : 'Their Summit' ); ?></th>
                             <th>Comments</th>
                         </tr>
                     </thead>
@@ -2534,6 +2552,7 @@ function sota_magic_render_sota_data($atts) {
                     <?php
                     foreach ($table_contacts as $tc) {
                         $s2s = !empty($tc['their_summit']);
+                        $their_parks = $is_both ? sota_magic_park_refs($tc['their_park'] ?? '') : [];
                         $csv_date = $tc['date']; // DD/MM/YY
                         $parts = explode('/', $csv_date);
                         if (count($parts) === 3) {
@@ -2545,12 +2564,12 @@ function sota_magic_render_sota_data($atts) {
                         } else {
                             $formatted_date = $csv_date;
                         }
-                        echo '<tr class="' . ($s2s ? 's2s-row' : '') . '" data-callsign="' . esc_attr($tc['callsign']) . '">';
+                        echo '<tr class="' . ($s2s ? 's2s-row' : ($their_parks ? 'p2p-row' : '')) . '" data-callsign="' . esc_attr($tc['callsign']) . '">';
                         echo '<td>' . esc_html($formatted_date) . '<br><span class="sota-contact-time">' . esc_html($tc['time']) . '</span></td>';
-                        echo '<td><strong>' . esc_html($tc['callsign']) . '</strong>' . ($s2s ? '<span class="s2s-badge">S2S</span>' : '') . '</td>';
+                        echo '<td><strong>' . esc_html($tc['callsign']) . '</strong>' . ($s2s ? '<span class="s2s-badge">S2S</span>' : '') . ($their_parks ? '<span class="p2p-badge">P2P</span>' : '') . '</td>';
                         echo '<td>' . esc_html($tc['frequency']) . '</td>';
                         echo '<td>' . esc_html($tc['mode']) . '</td>';
-                        echo '<td>' . esc_html($tc['their_summit']) . '</td>';
+                        echo '<td>' . esc_html(implode(', ', array_filter(array_merge([$tc['their_summit']], $their_parks)))) . '</td>';
                         echo '<td>' . esc_html($tc['comments']) . '</td>';
                         echo '</tr>';
                     }

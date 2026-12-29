@@ -18,7 +18,7 @@ $sota_cm_csv        = isset( $_GET['csv'] )        ? esc_url_raw( wp_unslash( $_
 $sota_cm_format     = isset( $_GET['format'] )     ? sanitize_key( wp_unslash( $_GET['format'] ) )            : 'csv';
 $sota_cm_summit_ref = isset( $_GET['summit_ref'] ) ? sanitize_text_field( wp_unslash( $_GET['summit_ref'] ) ) : '';
 $sota_cm_park_ref   = isset( $_GET['park_ref'] )   ? sanitize_text_field( wp_unslash( $_GET['park_ref'] ) )   : '';
-$sota_cm_program    = ( isset( $_GET['program'] ) && 'pota' === $_GET['program'] ) ? 'pota' : 'sota';
+$sota_cm_program    = isset( $_GET['program'] )    ? sota_magic_sanitize_program( sanitize_key( wp_unslash( $_GET['program'] ) ) ) : 'sota';
 
 if ( ! $sota_cm_csv ) {
     echo '<div style="padding:20px;">No log file specified</div>';

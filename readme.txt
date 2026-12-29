@@ -12,7 +12,7 @@ Show off SOTA and POTA activations: GPX hike maps, elevation charts, hiking stat
 
 == Description ==
 
-Activator Toolkit is a WordPress plugin for amateur radio operators who activate summits for **Summits on the Air (SOTA)** or parks for **Parks on the Air (POTA)**. Add the Activator Toolkit block to any post or page, pick SOTA or POTA with the toggle at the top of the block, upload your files, and the plugin builds the rest.
+Activator Toolkit is a WordPress plugin for amateur radio operators who activate summits for **Summits on the Air (SOTA)** or parks for **Parks on the Air (POTA)**. Add the Activator Toolkit block to any post or page, pick SOTA, POTA, or Both with the toggle at the top of the block, upload your files, and the plugin builds the rest.
 
 **In SOTA mode**, upload your GPX track and your activation log (SOTA CSV, ADIF, or ADI). You get:
 
@@ -31,15 +31,21 @@ Activator Toolkit is a WordPress plugin for amateur radio operators who activate
 * A contacts table with a "Their Park" column and P2P contacts highlighted
 * Support for activating several parks at once from the same spot
 
-Both modes show a "Furthest contact" tile on the contact map, and hovering a row in the contacts table highlights that station on the map.
+**In Both mode**, for a summit that is also inside a park, upload your GPX track and one ADIF log. You get everything in SOTA mode, plus:
 
-**Your existing posts are safe.** Every block created before POTA support was added stays in SOTA mode. Only blocks you switch to POTA render as POTA.
+* Your park named next to your summit and pinned on the contact map
+* One contact map and one contacts table for the whole activation
+* S2S and P2P contacts each marked with their own badge; a station that was on a summit and in a park gets both
+
+Every mode shows a "Furthest contact" tile on the contact map, and hovering a row in the contacts table highlights that station on the map.
+
+**Your existing posts are safe.** Every block created before POTA support was added stays in SOTA mode. Only blocks you switch to POTA or Both change.
 
 **No other plugins required.** All map and chart libraries (Leaflet 1.9.4, Chart.js 4.5.1) are bundled with the plugin.
 
 = Features =
 
-* **SOTA / POTA Toggle:** Each block has its own SOTA or POTA mode, so one site can mix summit and park posts. Choose which mode new blocks start in under Settings → Activator Toolkit → General.
+* **SOTA / POTA / Both Toggle:** Each block has its own mode, so one site can mix summit posts, park posts, and activations that count for both. Choose which mode new blocks start in under Settings → Activator Toolkit → General.
 * **GPX Track Map (SOTA):** Interactive Leaflet map with Topographic, OpenStreetMap, and Minimal base layers
 * **Elevation Chart (SOTA):** Profile chart below the map; hover to see a position dot move along the track
 * **Activation Zone Overlay (SOTA):** The most detailed zone available is used automatically: SOTLAS terrain zones first, then Activation.Zone (by N6ARA), then a simple radius circle. You can override the source per post.
@@ -107,9 +113,9 @@ POTA does not publish park boundaries, so there is no activation zone in POTA mo
 
 = After Installation =
 
-1. Go to Settings → Activator Toolkit. On the General tab, choose whether new blocks start in SOTA or POTA mode.
+1. Go to Settings → Activator Toolkit. On the General tab, choose whether new blocks start in SOTA, POTA, or Both mode.
 2. In any post or page, add the "Activator Toolkit" block
-3. Use the toggle at the top of the block to pick SOTA (Summits) or POTA (Parks)
+3. Use the toggle at the top of the block to pick SOTA (Summits), POTA (Parks), or Both
 4. For SOTA, upload your GPX track and your log. For POTA, upload your ADIF log.
 5. Preview or publish. Your maps and tables appear automatically.
 
@@ -131,13 +137,17 @@ From your log. Most POTA logging apps write your park into the MY_SIG_INFO or MY
 
 Yes. Enter the parks separated by commas (for example `US-1254, US-3424`). Each park gets a pin on the map and is listed at the top. Distances are measured from the first park.
 
+= My summit is inside a park. Can one post cover both? =
+
+Yes. Switch the block to Both and upload your GPX track and an ADIF log. The summit and park references are read from the log, and you are asked for either one if it is missing. You can also edit them in the block's sidebar. A SOTA CSV works too, but it has no park information, so you type in your park and P2P contacts are not marked.
+
 = Why is there no activation zone in POTA mode? =
 
 POTA only publishes a single point for each park, not its boundary, so each park is shown as a pin at its official location.
 
 = Can I upload a GPX track in POTA mode? =
 
-Not yet. POTA mode is log only for now. Hike maps and statistics are available in SOTA mode.
+POTA mode is log only. Hike maps and statistics are available in SOTA mode and Both mode.
 
 = Do I need any other plugins? =
 
@@ -395,19 +405,19 @@ Major release. The WP-GPX Maps plugin dependency has been completely removed. If
 This plugin connects to the following external services. By using this plugin you agree to their respective terms.
 
 **SOTA API** (api2.sota.org.uk)
-SOTA mode only. Used to retrieve official summit coordinates for the summit marker and Summit-to-Summit contact locations. No authentication required. No personal data is sent.
+SOTA and Both modes only. Used to retrieve official summit coordinates for the summit marker and Summit-to-Summit contact locations. No authentication required. No personal data is sent.
 Terms: https://www.sota.org.uk
 
 **SOTLAS activation zones** (az.sotl.as)
-SOTA mode only. Used to retrieve high-detail activation zone boundaries for a summit. Only the summit reference is sent. Results are cached for up to a year.
+SOTA and Both modes only. Used to retrieve high-detail activation zone boundaries for a summit. Only the summit reference is sent. Results are cached for up to a year.
 Terms: https://sotl.as
 
 **Activation.Zone API** (api.activation.zone)
-SOTA mode only. Used to retrieve the activation zone for a summit when SOTLAS has none. The summit reference, coordinates, and elevation are sent. Created by N6ARA.
+SOTA and Both modes only. Used to retrieve the activation zone for a summit when SOTLAS has none. The summit reference, coordinates, and elevation are sent. Created by N6ARA.
 Terms: https://activation.zone
 
 **POTA API** (api.pota.app)
-POTA mode only. Used to look up a park's name and official location from its park reference (for example US-8144). Only the park reference is sent. Results are cached for 90 days.
+POTA and Both modes only. Used to look up a park's name and official location from its park reference (for example US-8144). Only the park reference is sent. Results are cached for 90 days.
 Terms: https://pota.app
 
 **HamDB.org** (api.hamdb.org)
