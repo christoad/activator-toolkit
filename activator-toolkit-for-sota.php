@@ -1480,8 +1480,8 @@ function sota_magic_contact_map_data_ajax() {
     // Collect debug metadata
     $debug_meta = null;
     if ( $debug_mode ) {
-        $cached_count = 0; $fresh_count = 0; $grid_count = 0;
-        foreach ( $contact_locations as $loc ) { if ( 'grid' === $loc['location_source'] ) $grid_count++; elseif ( ! empty( $loc['cached'] ) ) $cached_count++; else $fresh_count++; }
+        $cached_count = 0; $fresh_count = 0; $grid_count = 0; $ref_count = 0;
+        foreach ( $contact_locations as $loc ) { if ( 'grid' === $loc['location_source'] ) $grid_count++; elseif ( ! empty( $loc['cached'] ) && in_array( $loc['location_source'], [ 'sota', 'pota' ], true ) ) $ref_count++; elseif ( ! empty( $loc['cached'] ) ) $cached_count++; else $fresh_count++; }
         global $wpdb;
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter
         $loc_table  = esc_sql( $wpdb->prefix . 'sota_magic_locations' );
@@ -1500,6 +1500,7 @@ function sota_magic_contact_map_data_ajax() {
             'cached_count'         => $cached_count,
             'fresh_count'          => $fresh_count,
             'grid_count'           => $grid_count,
+            'ref_count'            => $ref_count,
             'unresolved_count'     => count( $unresolved ),
             'locations_table'      => $wpdb->prefix . 'sota_magic_locations',
             'locations_table_rows' => $total_rows,

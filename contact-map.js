@@ -215,7 +215,8 @@
         html += 'Resolved: <strong>' + meta.resolved_count + '</strong> &nbsp;|&nbsp; ';
         html += 'Lines drawn: <strong>' + ( meta.lines_drawn > 0 ? meta.lines_drawn : 'NONE - ' + originWord.toLowerCase() + ' was not found' ) + '</strong><br>';
         html += 'Grid square in log: <strong>' + meta.grid_count + '</strong> &nbsp;|&nbsp; ';
-        html += 'Cache hits: <strong>' + meta.cached_count + '</strong> &nbsp;|&nbsp; ';
+        html += 'Saved summit/park locations: <strong>' + meta.ref_count + '</strong> &nbsp;|&nbsp; ';
+        html += 'Cached callsigns: <strong>' + meta.cached_count + '</strong> &nbsp;|&nbsp; ';
         html += 'Fresh lookups: <strong>' + meta.fresh_count + '</strong> &nbsp;|&nbsp; ';
         html += 'Unresolved: <strong>' + meta.unresolved_count + '</strong><br>';
         html += '<hr style="margin:4px 0;">';
@@ -226,6 +227,8 @@
         contacts.forEach( function ( c, i ) {
             var cacheLabel = c.location_source === 'grid'
                 ? ' <span style="color:#0073aa;">📍 from your log, no lookup needed</span>'
+                : c.cached && ( c.location_source === 'sota' || c.location_source === 'pota' )
+                ? ' <span style="color:#6b4fa0;">📌 saved ' + ( c.location_source === 'sota' ? 'summit location (S2S), not a callsign lookup' : 'park location (P2P), not a callsign lookup' ) + '</span>'
                 : c.cached
                 ? ' <span style="color:#28a745;">✓ cached</span>'
                 : ' <span style="color:#fd7e14;">⬇ fresh fetch</span>';
