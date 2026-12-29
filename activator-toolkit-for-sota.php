@@ -1393,19 +1393,20 @@ function sota_magic_contact_map_data_ajax() {
 
         $fail_reasons = [];
 
-        // Priority 4: Callook.info, free, US callsigns only
-        $callook_wp   = wp_remote_get( 'https://callook.info/' . rawurlencode( $callsign ) . '/json', [ 'timeout' => 10, 'user-agent' => 'Activator-Toolkit-for-SOTA/1.0' ] );
-        $callook_body = ! is_wp_error( $callook_wp ) ? wp_remote_retrieve_body( $callook_wp ) : false;
-        if ( $callook_body ) {
-            $callook_data = json_decode( $callook_body, true );
-            if ( isset( $callook_data['status'] ) && $callook_data['status'] === 'VALID' && ! empty( $callook_data['location']['latitude'] ) && ! empty( $callook_data['location']['longitude'] ) ) {
-                $cl_lat = floatval( $callook_data['location']['latitude'] ); $cl_lon = floatval( $callook_data['location']['longitude'] );
-                sota_magic_location_write( $loc_key, $cl_lat, $cl_lon, $callsign, 'callook', 0 );
-                $contact_locations[] = [ 'callsign' => $callsign, 'lat' => $cl_lat, 'lon' => $cl_lon, 'summit' => '', 'mode' => $contact['mode'], 'frequency' => $contact['frequency'], 'is_s2s' => false, 'color' => $band_color, 'location_source' => 'callook', 'cached' => false ];
+        // Priority 4: HamDB.org, free, no account, US and many other countries. Unknown calls return the text NOT_FOUND in every field.
+        $hamdb_wp   = wp_remote_get( 'https://api.hamdb.org/v1/' . rawurlencode( $callsign ) . '/json/activator-toolkit-for-sota', [ 'timeout' => 10, 'user-agent' => 'Activator-Toolkit-for-SOTA/1.0' ] );
+        $hamdb_body = ! is_wp_error( $hamdb_wp ) ? wp_remote_retrieve_body( $hamdb_wp ) : false;
+        if ( $hamdb_body ) {
+            $hamdb_data = json_decode( $hamdb_body, true );
+            $hamdb_call = $hamdb_data['hamdb']['callsign'] ?? [];
+            if ( is_numeric( $hamdb_call['lat'] ?? '' ) && is_numeric( $hamdb_call['lon'] ?? '' ) && ( (float) $hamdb_call['lat'] || (float) $hamdb_call['lon'] ) ) {
+                $hd_lat = floatval( $hamdb_call['lat'] ); $hd_lon = floatval( $hamdb_call['lon'] );
+                sota_magic_location_write( $loc_key, $hd_lat, $hd_lon, $callsign, 'hamdb', 0 );
+                $contact_locations[] = [ 'callsign' => $callsign, 'lat' => $hd_lat, 'lon' => $hd_lon, 'summit' => '', 'mode' => $contact['mode'], 'frequency' => $contact['frequency'], 'is_s2s' => false, 'color' => $band_color, 'location_source' => 'hamdb', 'cached' => false ];
                 usleep( 250000 ); continue;
             }
-            $fail_reasons[] = 'Callook: not a US callsign';
-        } else { $fail_reasons[] = 'Callook: request failed'; }
+            $fail_reasons[] = 'HamDB: no location for this callsign';
+        } else { $fail_reasons[] = 'HamDB: no data returned'; }
 
         // Priority 5: HamQTH, free account, international
         if ( $hamqth_session ) {

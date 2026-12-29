@@ -48,7 +48,7 @@ Both modes show a "Furthest contact" tile on the contact map, and hovering a row
 * **Park-to-Park Detection (POTA):** Contacts who logged their own park are highlighted, placed at that park on the map, and shown with a P2P badge
 * **Multiple Log Formats:** SOTA CSV v2, ADIF (.adif), and ADI (.adi); the format is detected automatically
 * **Interactive Contact Map:** Lines from your summit or park to every contact, colored by band, with a Furthest Contact tile and a list of any stations that could not be located
-* **Smart Station Locations:** Grid squares from your log are used first; otherwise the plugin looks up the callsign with Callook.info (free, US), HamQTH (free account, worldwide), or QRZ.com (XML subscription)
+* **Smart Station Locations:** Grid squares from your log are used first; otherwise the plugin looks up the callsign with HamDB.org (free, US and many other countries), HamQTH (free account, worldwide), or QRZ.com (XML subscription)
 * **Locations Saved at Activation Time:** Each station's location is stored, so your map keeps showing where they were on the day of the activation even if they move later
 * **Metric or Imperial Units:** km, m, km/h or mi, ft, mph
 * **Fully Customizable:** Colors, S2S and P2P highlight colors, headlines, block width, and fonts in Settings → Activator Toolkit
@@ -87,7 +87,7 @@ POTA does not publish park boundaries, so there is no activation zone in POTA mo
 
 * WordPress 6.0 or later
 * PHP 7.4 or later
-* A QRZ.com XML subscription is optional. Free Callook.info and HamQTH lookups are tried first.
+* A QRZ.com XML subscription is optional. Free HamDB.org and HamQTH lookups are tried first.
 
 == Installation ==
 
@@ -161,7 +161,7 @@ The plugin falls back to a radius circle around the highest point of your track.
 
 = Do I need a QRZ subscription? =
 
-No. Station locations are found in this order: grid squares in your log, then Callook.info (free, US callsigns), then HamQTH (free account, worldwide), then QRZ.com if you have an XML subscription. Stations that still cannot be located are listed in a "No location found" panel on the map rather than silently dropped.
+No. Station locations are found in this order: grid squares in your log, then HamDB.org (free, US and many other countries, no account needed), then HamQTH (free account, worldwide), then QRZ.com if you have an XML subscription. Stations that still cannot be located are listed in a "No location found" panel on the map rather than silently dropped.
 
 = What log file formats are supported? =
 
@@ -410,9 +410,9 @@ Terms: https://activation.zone
 POTA mode only. Used to look up a park's name and official location from its park reference (for example US-8144). Only the park reference is sent. Results are cached for 90 days.
 Terms: https://pota.app
 
-**Callook.info** (callook.info)
-Used to look up the location of US callsigns for the contact map when the log has no grid square. Only the callsign is sent. No account required.
-Terms: https://callook.info
+**HamDB.org** (api.hamdb.org)
+Used to look up callsign locations for the contact map when the log has no grid square. Only the callsign and the name of this plugin are sent. No account required.
+Terms: https://hamdb.org/terms
 
 **HamQTH** (www.hamqth.com)
 Used to look up callsign locations worldwide when HamQTH credentials are entered in settings. Your HamQTH username and password are sent to HamQTH for authentication.

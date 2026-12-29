@@ -270,14 +270,14 @@ function sota_magic_settings_page() {
                         <strong>1. Summit-to-Summit (S2S) or Park-to-Park (P2P)</strong>: if the log shows the other station was also on a summit or in a park, the plugin uses that summit&rsquo;s or park&rsquo;s official coordinates. No lookup needed.<br>
                         <strong>2. Grid square in log file</strong>: if your logging app recorded a Maidenhead grid square for the contact (common in ADIF/.adi files), the plugin plots directly from that. No lookup needed.<br>
                         <strong>3. Grid square in Comments</strong>: if you typed a grid square into the comments field of your log, the plugin uses that instead.<br>
-                        <strong>4. Callook.info</strong>: free automatic lookup for US callsigns using FCC data. No account or configuration needed.<br>
+                        <strong>4. HamDB.org</strong>: free automatic lookup for US callsigns and many other countries. No account or configuration needed.<br>
                         <strong>5. HamQTH</strong>: free lookup for international callsigns. Requires a free HamQTH account (see below).<br>
                         <strong>6. QRZ.com</strong>: international lookup. Requires a paid QRZ XML subscription (see below).<br>
                         <br>Once a location is found it&rsquo;s saved permanently. The address at the <em>time of your activation</em> is kept intentionally. If they&rsquo;ve moved since, the cached location is still the historically accurate one.
                     </p></td></tr>
 
-                    <tr><th colspan="2"><h2>Callook.info <span style="font-weight:normal;font-size:13px;color:#28a745;">&#10003; Free, no account needed</span></h2></th></tr>
-                    <tr><th colspan="2"><p style="color:#555;padding:0 0 10px;">Callook.info serves US callsigns from FCC data. It runs automatically for every contact, with no configuration needed. Non-US callsigns fall through to HamQTH or QRZ.</p></th></tr>
+                    <tr><th colspan="2"><h2>HamDB.org <span style="font-weight:normal;font-size:13px;color:#28a745;">&#10003; Free, no account needed</span></h2></th></tr>
+                    <tr><th colspan="2"><p style="color:#555;padding:0 0 10px;">HamDB.org combines official license records from the US, Canada, Australia, Germany, Japan, and other countries with a worldwide directory. It runs automatically for every contact that has no grid square, with no configuration required. Coverage outside those countries varies, so HamQTH and QRZ below can fill the gaps. <a href="https://hamdb.org" target="_blank" rel="noopener noreferrer">Visit HamDB.org</a>.</p></th></tr>
 
                     <tr><th colspan="2"><h2>HamQTH <span style="font-weight:normal;font-size:13px;color:#0073aa;">Free account required</span></h2></th></tr>
                     <tr><th>HamQTH Username</th><td>
@@ -329,7 +329,7 @@ function sota_magic_settings_page() {
                 // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 $sota_cache_count = count( $sota_cached_entries );
                 ?>
-                <p style="margin:12px 0 16px;">When your contact map loads, the plugin looks up each callsign&rsquo;s location via QRZ, Callook, or HamQTH and stores the result locally. Locations are cached permanently so the map reflects where each station was at the time of your activation, even if they&rsquo;ve moved since. Summit and park coordinates are cached separately for 90 days and are not listed here.</p>
+                <p style="margin:12px 0 16px;">When your contact map loads, the plugin looks up each callsign&rsquo;s location via HamDB, HamQTH, or QRZ and stores the result locally. Locations are cached permanently so the map reflects where each station was at the time of your activation, even if they&rsquo;ve moved since. Summit and park coordinates are cached separately for 90 days and are not listed here.</p>
                 <p style="background:#e8f5e9;padding:10px;border-left:4px solid #28a745;margin:10px 0;">
                     <strong>&#10003; Changes on this page take effect immediately.</strong> No Save button needed. Deleting an entry or clearing all cached locations happens the moment you click.
                 </p>
@@ -350,7 +350,7 @@ function sota_magic_settings_page() {
                     </thead>
                     <tbody>
                     <?php
-                    $sota_source_labels = [ 'callook' => 'Callook', 'hamqth' => 'HamQTH', 'qrz' => 'QRZ' ];
+                    $sota_source_labels = [ 'hamdb' => 'HamDB', 'callook' => 'Callook', 'hamqth' => 'HamQTH', 'qrz' => 'QRZ' ];
                     foreach ( $sota_cached_entries as $sota_entry ) :
                         $sota_callsign = preg_replace( '/^(loc_|qrz_)/', '', $sota_entry->cache_key );
                         $sota_cached_date = $sota_entry->cached_at ? gmdate( 'Y-m-d', strtotime( $sota_entry->cached_at ) ) : '-';
