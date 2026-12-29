@@ -89,32 +89,53 @@ function sota_magic_settings_page() {
 
             <!-- Tab: General -->
             <div id="sota-tab-general" class="sota-tab-panel" style="<?php echo $sota_current_tab === 'general' ? '' : 'display:none;'; ?>">
+                <?php
+                $sota_gen_grid  = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;max-width:900px;margin:12px 0 28px;';
+                $sota_gen_card  = 'background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:16px 18px;';
+                $sota_gen_num   = 'display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background:#2271b1;color:#fff;text-align:center;font-weight:600;margin-bottom:8px;';
+                $sota_gen_title = 'margin:0 0 6px;font-size:14px;';
+                $sota_gen_text  = 'margin:0;color:#50575e;line-height:1.5;';
+                ?>
+                <h2>Getting Started</h2>
+                <div style="<?php echo esc_attr($sota_gen_grid); ?>">
+                    <div style="<?php echo esc_attr($sota_gen_card); ?>">
+                        <span style="<?php echo esc_attr($sota_gen_num); ?>">1</span>
+                        <h3 style="<?php echo esc_attr($sota_gen_title); ?>">Add the block</h3>
+                        <p style="<?php echo esc_attr($sota_gen_text); ?>">In the post editor, click <strong>+</strong> and search for <strong>Activator Toolkit</strong>.</p>
+                        <p style="margin:10px 0 0;"><a class="button button-small" href="<?php echo esc_url(admin_url('post-new.php')); ?>">New post</a></p>
+                    </div>
+                    <div style="<?php echo esc_attr($sota_gen_card); ?>">
+                        <span style="<?php echo esc_attr($sota_gen_num); ?>">2</span>
+                        <h3 style="<?php echo esc_attr($sota_gen_title); ?>">Pick a mode and upload</h3>
+                        <p style="<?php echo esc_attr($sota_gen_text); ?>">Choose SOTA or POTA on the block, then upload your files.</p>
+                    </div>
+                    <div style="<?php echo esc_attr($sota_gen_card); ?>">
+                        <span style="<?php echo esc_attr($sota_gen_num); ?>">3</span>
+                        <h3 style="<?php echo esc_attr($sota_gen_title); ?>">Preview or publish</h3>
+                        <p style="<?php echo esc_attr($sota_gen_text); ?>">Maps and tables show on the post, not in the editor.</p>
+                    </div>
+                </div>
+
+                <h2>Two Modes</h2>
+                <div style="<?php echo esc_attr($sota_gen_grid); ?>">
+                    <div style="<?php echo esc_attr($sota_gen_card . 'border-top:4px solid #fb0032;'); ?>">
+                        <h3 style="<?php echo esc_attr($sota_gen_title); ?>">Summits on the Air (SOTA)</h3>
+                        <p style="<?php echo esc_attr($sota_gen_text); ?>"><strong>Upload:</strong> GPX track and a CSV or ADIF log</p>
+                        <p style="<?php echo esc_attr($sota_gen_text . 'margin-top:6px;'); ?>"><strong>Shows:</strong> hike map, elevation chart, hike stats, contact map and table</p>
+                    </div>
+                    <div style="<?php echo esc_attr($sota_gen_card . 'border-top:4px solid #105b34;'); ?>">
+                        <h3 style="<?php echo esc_attr($sota_gen_title); ?>">Parks on the Air (POTA)</h3>
+                        <p style="<?php echo esc_attr($sota_gen_text); ?>"><strong>Upload:</strong> ADIF log</p>
+                        <p style="<?php echo esc_attr($sota_gen_text . 'margin-top:6px;'); ?>"><strong>Shows:</strong> park, contact map and table</p>
+                    </div>
+                </div>
+
                 <table class="form-table">
-                    <tr><th colspan="2"><h2>What This Plugin Does</h2></th></tr>
-                    <tr><td colspan="2" style="padding-left:0;"><div style="background:#f0f0f0;padding:12px 16px;border-left:4px solid #0073aa;margin:6px 0;line-height:1.7;max-width:760px;">
-                        <p style="margin-top:0;">Activator Toolkit turns the files from a radio activation into a ready-made section of a WordPress post. Add the <strong>Activator Toolkit</strong> block to a post, choose a mode, upload your files, and the plugin builds the maps and tables for you.</p>
-                        <p><strong>Summits on the Air (SOTA) mode</strong><br>
-                        Upload a GPX track and a SOTA CSV or ADIF log. You get an interactive map of your hike with the activation zone, an elevation chart, hiking and activation statistics, a contact table, and a map of everyone you worked. Summit-to-Summit (S2S) contacts are highlighted.</p>
-                        <p><strong>Parks on the Air (POTA) mode</strong><br>
-                        Upload your POTA ADIF log. You get a map of every station you worked, with lines back to your park, plus a contact table. Park-to-Park (P2P) contacts are highlighted, and activations from several parks at once are supported.</p>
-                        <p style="margin-bottom:0;">Station locations come from grid squares in your log or from callsign lookups, and are saved so the map shows where each station was at the time of your activation.</p>
-                    </div></td></tr>
-
-                    <tr><th colspan="2"><h2>Default Mode</h2></th></tr>
                     <tr><th>New blocks start in</th><td>
-                        <label style="margin-right:20px;"><input type="radio" name="sota_default_program" value="sota" <?php checked('sota', $default_program); ?> /> Summits on the Air (SOTA)</label>
-                        <label><input type="radio" name="sota_default_program" value="pota" <?php checked('pota', $default_program); ?> /> Parks on the Air (POTA)</label>
-                        <br><small>This is the mode a new block starts in. You can flip any individual block between SOTA and POTA using the toggle on the block itself. Existing SOTA posts are not affected.</small>
+                        <label style="margin-right:20px;"><input type="radio" name="sota_default_program" value="sota" <?php checked('sota', $default_program); ?> /> SOTA</label>
+                        <label><input type="radio" name="sota_default_program" value="pota" <?php checked('pota', $default_program); ?> /> POTA</label>
+                        <p class="description">Each block can still be switched on its own.</p>
                     </td></tr>
-
-                    <tr><th colspan="2"><h2>Where To Find Things</h2></th></tr>
-                    <tr><td colspan="2" style="padding-left:0;"><div style="max-width:760px;line-height:1.7;">
-                        <strong>Summits (SOTA)</strong>: activation zone, GPX statistics, units, hike map layer, S2S colors.<br>
-                        <strong>Parks (POTA)</strong>: P2P colors and notes on how POTA logs are read.<br>
-                        <strong>Display</strong>: headlines, colors, contact map, and block width (both modes).<br>
-                        <strong>Callsign Lookup</strong>: how contact locations are found (both modes).<br>
-                        <strong>Developer</strong> and <strong>Cache</strong>: troubleshooting tools.
-                    </div></td></tr>
                 </table>
             </div>
 
