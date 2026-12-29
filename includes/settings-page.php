@@ -136,7 +136,7 @@ function sota_magic_settings_page() {
                 </div>
 
                 <table class="form-table">
-                    <tr><th>New blocks start in</th><td>
+                    <tr><th>New blocks default to which mode?</th><td>
                         <label style="margin-right:20px;"><input type="radio" name="sota_default_program" value="sota" <?php checked('sota', $default_program); ?> /> SOTA</label>
                         <label style="margin-right:20px;"><input type="radio" name="sota_default_program" value="pota" <?php checked('pota', $default_program); ?> /> POTA</label>
                         <label><input type="radio" name="sota_default_program" value="both" <?php checked('both', $default_program); ?> /> Both</label>
